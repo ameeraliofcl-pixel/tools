@@ -82,5 +82,8 @@ function calc(){
 $('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){cur=k;draw()}};
 $('form').oninput=calc;$('u').onchange=draw;draw();
 </script>
+<script>
+(function(){if(window===parent)return;const send=()=>parent.postMessage({eaaHeight:document.body.offsetHeight},'*');new ResizeObserver(send).observe(document.body);send();})();
+</script>
 </body>
 </html>
