@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construction Calculator: Concrete, Brick, Plaster, Steel | Engineer Ameer Ali</title>
+<meta name="description" content="Free construction material calculator by Civil Engineer Ameer Ali. Calculate cement, sand, crush, bricks, plaster and steel weight, or find what you can build with the material you have.">
+<style>
+:root{--bg:#111622;--card:#1d253a;--gold:#ffc400;--ink:#f0f2f8;--grey:#a5afc6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+header{background:var(--gold);color:var(--bg);text-align:center;padding:18px 16px}
+h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+nav button{flex:1 1 30%;padding:10px 6px;border:1px solid var(--gold);background:none;color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+nav button[aria-selected=true]{background:var(--gold);color:var(--bg);font-weight:700}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;margin:10px 0 4px;color:var(--grey);font-size:14px}
+input,select{width:100%;padding:11px;border-radius:8px;border:1px solid #3a4668;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #3a4668}
+.row b{color:var(--gold);text-align:right}
+.note{color:var(--grey);font-size:13px}h2{font-size:17px;margin:0 0 6px}
+footer{text-align:center;padding:10px 0 30px}footer a{color:var(--gold)}
+</style>
+</head>
+<body>
+<header><h1>Construction Calculator</h1><p>Engineer Ameer Ali · Civil Engineer</p></header>
+<main>
+<div class="card"><label for="u">Length unit</label><select id="u"><option value="1">Feet</option><option value="3.28084">Metres</option></select></div>
+<nav id="tabs"></nav>
+<div class="card" id="form"></div>
+<div class="card" id="out" aria-live="polite"></div>
+<p class="note">Estimates only. Actual use changes with material quality, moisture and workmanship. For structural work, follow your engineer's drawing.</p>
+<div class="card"><h2>How it works</h2><p class="note">Concrete calculator: wet volume × 1.54 gives dry volume. Brick wall: about 13.5 bricks per cubic foot and 30% dry mortar. Plaster: wet volume × 1.33. One cement bag (50 kg) is taken as 1.25 cubic feet. Steel bar weight: D × D ÷ 162 kg per metre.</p></div>
+<footer>© Engineer Ameer Ali · <a href="https://engineerameerali.xyz">Blog</a> · <a href="https://facebook.com/365785953283068" target="_blank" rel="noopener">Facebook page</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), BAG=1.25;
+const C=['1:2:4','1:1.5:3','1:3:6','1:4:8'], M=['1:4','1:3','1:5','1:6'];
+const parts=r=>r.split(':').map(Number);
+const f=(x,d=1)=>(+x.toFixed(d)).toLocaleString('en-US');
+const TABS={
+ have:{name:'My Material',fields:[['bags','Cement bags',10],['sand','Sand (cubic feet)',30],['crush','Crush (cubic feet)',60],['mix','Concrete mix',C],['th','Slab thickness (inch)',4]],
+  run(v){const[c,s,a]=parts(v.mix),sum=c+s+a;
+   const lim=[['Cement',v.bags*BAG/c],['Sand',v.sand/s],['Crush',v.crush/a]];
+   const p=Math.min(...lim.map(x=>x[1])), wet=p*sum/1.54, short=lim.find(x=>x[1]===p)[0];
+   const full=lim[0][1];
+   return [['Concrete you can make',f(wet)+' cft ('+f(wet*0.0283168,2)+' m³)'],
+    ['Slab area at '+v.th+' inch',v.th>0?f(wet/(v.th/12))+' sq ft':'-'],
+    ['Material that runs out first',short],
+    ['Left over','Cement '+f(v.bags-p*c/BAG)+' bags, sand '+f(v.sand-p*s)+' cft, crush '+f(v.crush-p*a)+' cft'],
+    ['To use all cement, you need','Sand '+f(full*s)+' cft, crush '+f(full*a)+' cft']]}},
+ concrete:{name:'Concrete',fields:[['l','Length',10,1],['w','Width',10,1],['th','Thickness (inch)',4],['mix','Mix',C],['rate','Cement price per bag (optional)',0]],
+  run(v,k){const[c,s,a]=parts(v.mix),wet=v.l*k*v.w*k*v.th/12,dry=wet*1.54,p=dry/(c+s+a),b=p*c/BAG;
+   return [['Concrete volume',f(wet)+' cft ('+f(wet*0.0283168,2)+' m³)'],['Cement',f(b)+' bags'],['Sand',f(p*s)+' cft'],['Crush',f(p*a)+' cft'],['Water (about)',f(b*25,0)+' litres'],...cost(b,v.rate)]}},
+ brick:{name:'Brick Wall',fields:[['l','Wall length',10,1],['h','Wall height',10,1],['th','Wall thickness',[['9','9 inch'],['4.5','4.5 inch']]],['open','Doors and windows area (square, same unit)',0],['mix','Mortar mix',['1:5','1:4','1:6']],['rate','Cement price per bag (optional)',0]],
+  run(v,k){const area=Math.max(v.l*v.h-v.open,0)*k*k,vol=area*v.th/12,n=vol*13.5,[c,s]=parts(v.mix),p=vol*0.30/(c+s),b=p*c/BAG;
+   return [['Bricks',f(n,0)],['Bricks with 5% breakage',f(n*1.05,0)],['Cement',f(b)+' bags'],['Sand',f(p*s)+' cft'],...cost(b,v.rate)]}},
+ plaster:{name:'Plaster',fields:[['l','Wall length',10,1],['h','Wall height',10,1],['th','Thickness (inch)',0.5],['mix','Mix',M],['rate','Cement price per bag (optional)',0]],
+  run(v,k){const area=v.l*v.h*k*k,[c,s]=parts(v.mix),p=area*v.th/12*1.33/(c+s),b=p*c/BAG;
+   return [['Area',f(area)+' sq ft'],['Cement',f(b,2)+' bags'],['Sand',f(p*s)+' cft'],...cost(b,v.rate)]}},
+ steel:{name:'Steel Weight',fields:[['d','Bar diameter (mm)',[['10','10 mm (#3)'],['12','12 mm (#4)'],['16','16 mm (#5)'],['20','20 mm (#6)'],['22','22 mm (#7)'],['25','25 mm (#8)'],['8','8 mm']]],['len','Length of one bar',40,1],['n','Number of bars',10]],
+  run(v,k){const m=v.len*k*0.3048,per=v.d*v.d/162;
+   return [['Weight per metre',f(per,3)+' kg'],['One bar',f(per*m,2)+' kg'],['Total',f(per*m*v.n)+' kg']]}}
+};
+const cost=(b,r)=>r>0?[['Cement cost',f(Math.ceil(b)*r,0)+' ('+Math.ceil(b)+' full bags)']]:[];
+let cur='have';
+function draw(){
+ $('tabs').innerHTML=Object.entries(TABS).map(([k,t])=>`<button role="tab" aria-selected="${k===cur}" data-k="${k}">${t.name}</button>`).join('');
+ $('form').innerHTML=TABS[cur].fields.map(([id,label,def,isLen])=>{
+  const unit=isLen?' ('+($('u').value==='1'?'feet':'metres')+')':'';
+  const box=Array.isArray(def)?`<select id="f_${id}">${def.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${val}">${txt}</option>`}).join('')}</select>`
+   :`<input id="f_${id}" type="number" inputmode="decimal" min="0" step="any" value="${isLen&&$('u').value!=='1'?+(def*0.3048).toFixed(2):def}">`;
+  return `<label for="f_${id}">${label}${unit}</label>${box}`}).join('');
+ calc();
+}
+function calc(){
+ const v={};
+ for(const[id,,def]of TABS[cur].fields){const x=$('f_'+id).value;v[id]=id==='mix'?x:Math.max(parseFloat(x)||0,0)}
+ $('out').innerHTML='<h2>Result</h2>'+TABS[cur].run(v,+$('u').value).map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('');
+}
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){cur=k;draw()}};
+$('form').oninput=calc;$('u').onchange=draw;draw();
+</script>
+</body>
+</html>
